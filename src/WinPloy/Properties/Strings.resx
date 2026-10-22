@@ -691,4 +691,49 @@
   <data name="Winget_InvalidId" xml:space="preserve">
     <value>Invalid WinGet ID: {0}</value>
   </data>
+  <data name="Main_ActionRdp" xml:space="preserve">
+    <value>Remote Desktop</value>
+  </data>
+  <data name="Main_ActionRdpTooltip" xml:space="preserve">
+    <value>Open a Remote Desktop connection (mstsc) to this computer</value>
+  </data>
+  <data name="Main_ActionFiles" xml:space="preserve">
+    <value>Files (C$)</value>
+  </data>
+  <data name="Main_ActionFilesTooltip" xml:space="preserve">
+    <value>Open the system drive's administrative share in File Explorer, with the account of the Windows session</value>
+  </data>
+  <data name="Main_ActionAssistance" xml:space="preserve">
+    <value>Remote Assistance</value>
+  </data>
+  <data name="Main_ActionAssistanceTooltip" xml:space="preserve">
+    <value>Offer Windows Remote Assistance (msra) to the user of this computer</value>
+  </data>
+  <data name="Main_ActionPowerShell" xml:space="preserve">
+    <value>Remote PowerShell</value>
+  </data>
+  <data name="Main_ActionPowerShellTooltip" xml:space="preserve">
+    <value>Open a PowerShell session on this computer, over the same WinRM channel as a deployment</value>
+  </data>
+  <data name="Main_ActionRefresh" xml:space="preserve">
+    <value>Test computer availability</value>
+  </data>
+  <data name="Main_ActionRefreshTooltip" xml:space="preserve">
+    <value>Test again whether the targeted computers are reachable</value>
+  </data>
+  <data name="Main_TargetsContextTooltip" xml:space="preserve">
+    <value>Right-click a computer: remote desktop, files, assistance, PowerShell</value>
+  </data>
+  <data name="VM_ProbeFailed" xml:space="preserve">
+    <value>Cannot test computer availability: {0}</value>
+  </data>
+  <data name="VM_AdminActionStarted" xml:space="preserve">
+    <value>{0}: {1} started.</value>
+  </data>
+  <data name="VM_AdminActionFailed" xml:space="preserve">
+    <value>{0}: {1} failed — {2}</value>
+  </data>
+  <data name="VM_AdminActionFailedDialog" xml:space="preserve">
+    <value>{0} failed on {1}:&#xA;&#xA;{2}</value>
+  </data>
 </root>

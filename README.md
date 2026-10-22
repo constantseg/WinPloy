@@ -32,6 +32,8 @@ en bas : état par poste, détail par paquet et journal.*
 | **Catalogue** | Fichier JSON partagé entre administrateurs, modifiable depuis l'interface |
 | **WinGet** | Recherche en ligne de l'identifiant depuis la fenêtre d'ajout — WinGet n'est pas requis sur le poste d'administration |
 | **Personnalisé** | `.msi` lancé par `msiexec /i` (ou `/x`) `/qn /norestart`, ou script exécuté au choix sous le compte de la session WinRM ou en `NT AUTHORITY\SYSTEM` |
+| **État des postes** | Pastille de joignabilité à côté de chaque poste ciblé : WinRM ouvert, poste allumé mais WinRM fermé, ou injoignable |
+| **Clic droit** | Bureau à distance, partage `C$`, assistance à distance, session PowerShell — les outils natifs de Windows |
 | **Exécution** | Panier mixte WinGet + personnalisé, postes traités en parallèle (1 à 200), interface jamais bloquée |
 | **Suivi** | État par poste, détail par paquet, journal, filtres, arrêt en cours d'opération, relance des seuls échecs |
 | **Traçabilité** | Export CSV des résultats, historique local, journal `gui.log` |
@@ -71,8 +73,16 @@ mobiliser pour poser une application sur quelques postes est disproportionné, q
   est dans [Activer WinRM sur les postes cibles](docs/ACTIVER-WINRM.md).
 - WinGet (App Installer) présent pour les paquets WinGet.
 - En mode de transfert SMB uniquement : accès en lecture au partage du dépôt depuis le poste cible.
+- Pour les actions du clic droit : Bureau à distance, Assistance à distance et partage administratif
+  doivent être autorisés sur le poste. WinPloy ne les configure pas davantage que WinRM, il se contente
+  de lancer les outils de Windows.
 
 ## Installation
+
+> **La 2.0.2 est une bêta**, publiée en *pre-release*. L'état des postes et les actions du clic droit
+> n'ont pas encore été éprouvés sur un parc réel. Le moteur de déploiement est inchangé depuis la
+> 2.0.1, à l'exception de la sonde de port, désormais partagée avec la surveillance. Pour un usage
+> courant, prendre la dernière release stable.
 
 Télécharger l'archive `WinPloy-<version>-win-x64.zip` de la [dernière release](../../releases/latest),
 la décompresser où l'on veut, puis lancer `WinPloy.exe` : l'élévation en administrateur est demandée
@@ -130,6 +140,39 @@ données gardent leur format quelle que soit la langue : les noms de colonnes de
 l'historique (`Ordinateur`, `Paquet`, `Statut`…) et les statuts qui y sont écrits (`OK`, `ECHEC`,
 `ARRÊTÉ`) ne changent pas, pour que les exports existants et les scripts qui les lisent continuent de
 fonctionner.
+
+### État des postes et actions rapides
+
+Chaque poste de la liste des postes ciblés porte une pastille, rafraîchie à l'ajout du poste puis
+toutes les minutes. Le critère est le **port WinRM**, puisque c'est lui qui décide si un déploiement
+est possible ; le ping ne sert qu'à qualifier l'échec :
+
+| | |
+|---|---|
+| 🟢 **Vert** | Port WinRM ouvert : le poste est déployable |
+| 🟠 **Orange** | Le poste répond au ping mais son port WinRM est fermé — pare-feu, WinRM non activé, ou port différent de celui des réglages |
+| 🔴 **Rouge** | Ni WinRM ni ping : poste éteint, hors réseau, ou nom inconnu |
+| ⚪ **Gris** | Test en cours ou pas encore fait |
+
+L'infobulle d'un poste donne la phrase correspondante. L'icône de rafraîchissement de l'en-tête
+« Postes ciblés » refait le test à la demande. Pendant une opération, la surveillance s'arrête : le
+volet du bas dit alors l'état réel de chaque poste.
+
+Le **clic droit** sur un poste — dans la liste des postes ciblés comme dans le suivi — ouvre les
+outils de Windows sur ce poste. WinPloy ne fait que leur passer les bons arguments :
+
+| Action | Programme |
+|---|---|
+| Bureau à distance | `mstsc /v:<poste>` |
+| Fichiers (C$) | `explorer \\<poste>\c$` |
+| Assistance à distance | `msra /offerra <poste>` |
+| PowerShell distant | `Enter-PSSession`, avec le port, le HTTPS et le compte réglés dans WinPloy |
+
+Les trois premières utilisent le compte de la session Windows ouverte sur le poste d'administration,
+et non celui du bouton « Compte » : ce sont les programmes de Windows qui authentifient, pas WinPloy.
+La session PowerShell, elle, emprunte exactement le canal du déploiement ; si un compte est réglé dans
+WinPloy, il est pré-rempli et le mot de passe est demandé par la fenêtre native — il n'est jamais écrit
+sur une ligne de commande.
 
 ### Paquets personnalisés
 
@@ -314,6 +357,22 @@ le code s'ajoute à `SatelliteResourceLanguages` dans `Directory.Build.props` et
 les mêmes marqueurs `{0}`.
 
 ## Historique
+
+### 2.0.2-beta
+
+- **État des postes ciblés** : pastille de joignabilité, sondée sur le port WinRM des réglages avec
+  repli ping, rafraîchie à l'ajout d'un poste puis toutes les minutes.
+- **Menu contextuel sur un poste**, dans la liste ciblée comme dans le suivi : bureau à distance,
+  partage `C$`, assistance à distance, session PowerShell distante.
+- La sonde de port TCP devient asynchrone ; le traitement d'un poste l'utilise sans changement de
+  comportement.
+
+### 2.0.1
+
+Contrôle d'intégrité des paquets, durcissement du dossier de travail sur le poste cible, cache de
+transfert adressé par empreinte, réglages WinRM (port, HTTPS) et interface en anglais.
+
+### 2.0.0
 
 WinPloy 1.0.0 était un script PowerShell + WinForms unique,
 [`legacy/Winploy-GUI.ps1`](legacy/Winploy-GUI.ps1). La version 2.0 est une réécriture complète en

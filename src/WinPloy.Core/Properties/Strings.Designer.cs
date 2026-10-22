@@ -65,6 +65,24 @@ namespace WinPloy.Core.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Password for {0} to open the WinRM session to {1}.
+        /// </summary>
+        internal static string AdminCredentialPrompt {
+            get {
+                return ResourceManager.GetString("AdminCredentialPrompt", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Unusable computer name: "{0}".
+        /// </summary>
+        internal static string AdminHostNameInvalid {
+            get {
+                return ResourceManager.GetString("AdminHostNameInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to (all).
         /// </summary>
         internal static string AllPackages {
@@ -79,6 +97,51 @@ namespace WinPloy.Core.Properties {
         internal static string AuthFailed {
             get {
                 return ResourceManager.GetString("AuthFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Not tested yet.
+        /// </summary>
+        internal static string AvailabilityNotProbed {
+            get {
+                return ResourceManager.GetString("AvailabilityNotProbed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Computer unreachable: neither WinRM nor ping. Powered off, off the network, or unknown name.
+        /// </summary>
+        internal static string AvailabilityOffline {
+            get {
+                return ResourceManager.GetString("AvailabilityOffline", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to WinRM reachable ({0}).
+        /// </summary>
+        internal static string AvailabilityOnline {
+            get {
+                return ResourceManager.GetString("AvailabilityOnline", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Testing….
+        /// </summary>
+        internal static string AvailabilityProbing {
+            get {
+                return ResourceManager.GetString("AvailabilityProbing", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Computer is on, but WinRM port {0} is closed. Check WinRM and the computer's firewall, or the port set in WinPloy.
+        /// </summary>
+        internal static string AvailabilityWinRmClosed {
+            get {
+                return ResourceManager.GetString("AvailabilityWinRmClosed", resourceCulture);
             }
         }
 

@@ -533,6 +533,96 @@ namespace WinPloy.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Remote Assistance.
+        /// </summary>
+        public static string Main_ActionAssistance {
+            get {
+                return ResourceManager.GetString("Main_ActionAssistance", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Offer Windows Remote Assistance (msra) to the user of this computer.
+        /// </summary>
+        public static string Main_ActionAssistanceTooltip {
+            get {
+                return ResourceManager.GetString("Main_ActionAssistanceTooltip", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Files (C$).
+        /// </summary>
+        public static string Main_ActionFiles {
+            get {
+                return ResourceManager.GetString("Main_ActionFiles", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Open the system drive's administrative share in File Explorer, with the account of the Windows session.
+        /// </summary>
+        public static string Main_ActionFilesTooltip {
+            get {
+                return ResourceManager.GetString("Main_ActionFilesTooltip", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Remote PowerShell.
+        /// </summary>
+        public static string Main_ActionPowerShell {
+            get {
+                return ResourceManager.GetString("Main_ActionPowerShell", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Open a PowerShell session on this computer, over the same WinRM channel as a deployment.
+        /// </summary>
+        public static string Main_ActionPowerShellTooltip {
+            get {
+                return ResourceManager.GetString("Main_ActionPowerShellTooltip", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Remote Desktop.
+        /// </summary>
+        public static string Main_ActionRdp {
+            get {
+                return ResourceManager.GetString("Main_ActionRdp", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Open a Remote Desktop connection (mstsc) to this computer.
+        /// </summary>
+        public static string Main_ActionRdpTooltip {
+            get {
+                return ResourceManager.GetString("Main_ActionRdpTooltip", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Test computer availability.
+        /// </summary>
+        public static string Main_ActionRefresh {
+            get {
+                return ResourceManager.GetString("Main_ActionRefresh", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Test again whether the targeted computers are reachable.
+        /// </summary>
+        public static string Main_ActionRefreshTooltip {
+            get {
+                return ResourceManager.GetString("Main_ActionRefreshTooltip", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Add.
         /// </summary>
         public static string Main_Add {
@@ -1109,6 +1199,15 @@ namespace WinPloy.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Right-click a computer: remote desktop, files, assistance, PowerShell.
+        /// </summary>
+        public static string Main_TargetsContextTooltip {
+            get {
+                return ResourceManager.GetString("Main_TargetsContextTooltip", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Add computers (step 1)..
         /// </summary>
         public static string Main_TargetsEmpty {
@@ -1406,6 +1505,33 @@ namespace WinPloy.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to {0}: {1} failed — {2}.
+        /// </summary>
+        public static string VM_AdminActionFailed {
+            get {
+                return ResourceManager.GetString("VM_AdminActionFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} failed on {1}:  {2}.
+        /// </summary>
+        public static string VM_AdminActionFailedDialog {
+            get {
+                return ResourceManager.GetString("VM_AdminActionFailedDialog", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1} started.
+        /// </summary>
+        public static string VM_AdminActionStarted {
+            get {
+                return ResourceManager.GetString("VM_AdminActionStarted", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to AD search: {0} computer(s)..
         /// </summary>
         public static string VM_AdSearchLog {
@@ -1600,6 +1726,15 @@ namespace WinPloy.Properties {
         public static string VM_NoTarget {
             get {
                 return ResourceManager.GetString("VM_NoTarget", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cannot test computer availability: {0}.
+        /// </summary>
+        public static string VM_ProbeFailed {
+            get {
+                return ResourceManager.GetString("VM_ProbeFailed", resourceCulture);
             }
         }
 

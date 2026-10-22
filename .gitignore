@@ -15,6 +15,7 @@ TestResults/
 
 # Outils
 .claude/settings.local.json
+CLAUDE.md
 
 # Système
 Thumbs.db

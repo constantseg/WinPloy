@@ -33,6 +33,8 @@ interface.)*
 | **Catalogue** | JSON file shared between administrators, editable from the interface |
 | **WinGet** | Online ID lookup from the add window — WinGet is not required on the admin workstation |
 | **Custom** | `.msi` run with `msiexec /i` (or `/x`) `/qn /norestart`, or a script run either under the WinRM session account or as `NT AUTHORITY\SYSTEM` |
+| **Computer state** | Availability dot next to every targeted computer: WinRM open, computer on but WinRM closed, or unreachable |
+| **Right-click** | Remote Desktop, `C$` share, Remote Assistance, PowerShell session — the native Windows tools |
 | **Execution** | Mixed WinGet + custom selection, computers processed in parallel (1 to 200), interface never blocked |
 | **Progress** | State per computer, details per package, log, filters, stop during an operation, retry failures only |
 | **Traceability** | CSV export of the results, local history, `gui.log` log file |
@@ -72,8 +74,16 @@ bringing them in to put an application on a few computers is out of proportion, 
   are in [Enable WinRM on the target computers](docs/ENABLE-WINRM.md).
 - WinGet (App Installer) present for WinGet packages.
 - In SMB transfer mode only: read access to the repository share from the target computer.
+- For the right-click actions: Remote Desktop, Remote Assistance and the administrative share must be
+  allowed on the computer. WinPloy configures them no more than it configures WinRM; it only launches
+  the Windows tools.
 
 ## Installation
+
+> **2.0.2 is a beta**, published as a *pre-release*. The computer state and the right-click actions
+> have not been exercised on a real fleet yet. The deployment engine is unchanged since 2.0.1, except
+> for the port probe, now shared with the monitoring. For everyday use, take the latest stable
+> release.
 
 Download the `WinPloy-<version>-win-x64.zip` archive from the [latest release](../../releases/latest),
 unzip it wherever you like, then launch `WinPloy.exe`: elevation to administrator is requested
@@ -130,6 +140,38 @@ Messages returned by the target computers follow the interface language too. Dat
 format whatever the language: the column names of the CSV export and of the history (`Ordinateur`,
 `Paquet`, `Statut`…) and the status values written there (`OK`, `ECHEC`, `ARRÊTÉ`) stay the same, so that
 existing exports and scripts that read them keep working.
+
+### Computer state and quick actions
+
+Every computer in the targeted list carries a dot, refreshed when the computer is added and then every
+minute. The criterion is the **WinRM port**, since that is what decides whether a deployment is
+possible; the ping only qualifies the failure:
+
+| | |
+|---|---|
+| 🟢 **Green** | WinRM port open: the computer can be deployed to |
+| 🟠 **Orange** | The computer answers a ping but its WinRM port is closed — firewall, WinRM not enabled, or a port other than the one in the settings |
+| 🔴 **Red** | Neither WinRM nor ping: powered off, off the network, or unknown name |
+| ⚪ **Grey** | Being tested, or not tested yet |
+
+A computer's tooltip gives the matching sentence. The refresh icon in the “Targeted computers” header
+runs the test again on demand. During an operation the monitoring stops: the bottom pane then tells the
+real state of each computer.
+
+**Right-clicking** a computer — in the targeted list as well as in the progress grid — opens the Windows
+tools on that computer. WinPloy only passes them the right arguments:
+
+| Action | Program |
+|---|---|
+| Remote Desktop | `mstsc /v:<computer>` |
+| Files (C$) | `explorer \\<computer>\c$` |
+| Remote Assistance | `msra /offerra <computer>` |
+| Remote PowerShell | `Enter-PSSession`, with the port, HTTPS and account set in WinPloy |
+
+The first three use the account of the Windows session opened on the admin workstation, not the one from
+the “Account” button: the Windows programs authenticate, not WinPloy. The PowerShell session, however,
+takes exactly the same channel as a deployment; if an account is set in WinPloy it is pre-filled and the
+password is asked for by the native window — it is never written on a command line.
 
 ### Custom packages
 
@@ -310,6 +352,21 @@ to `SatelliteResourceLanguages` in `Directory.Build.props` and to `AppSettings.S
 The `LocalizationTests` tests check that every key is translated with the same `{0}` placeholders.
 
 ## History
+
+### 2.0.2-beta
+
+- **State of the targeted computers**: availability dot, probed on the WinRM port from the settings
+  with a ping fallback, refreshed when a computer is added and then every minute.
+- **Context menu on a computer**, in the targeted list as well as in the progress grid: Remote
+  Desktop, `C$` share, Remote Assistance, remote PowerShell session.
+- The TCP port probe becomes asynchronous; processing a computer uses it with no change in behaviour.
+
+### 2.0.1
+
+Package integrity check, hardening of the working folder on the target computer, hash-addressed
+transfer cache, WinRM settings (port, HTTPS) and an English interface.
+
+### 2.0.0
 
 WinPloy 1.0.0 was a single PowerShell + WinForms script,
 [`legacy/Winploy-GUI.ps1`](legacy/Winploy-GUI.ps1). Version 2.0 is a complete rewrite in C# .NET 8 +

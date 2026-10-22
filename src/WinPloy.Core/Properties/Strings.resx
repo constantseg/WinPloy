@@ -373,4 +373,25 @@
   <data name="PackageTypeCustom" xml:space="preserve">
     <value>Custom</value>
   </data>
+  <data name="AvailabilityNotProbed" xml:space="preserve">
+    <value>Not tested yet.</value>
+  </data>
+  <data name="AvailabilityProbing" xml:space="preserve">
+    <value>Testing…</value>
+  </data>
+  <data name="AvailabilityOnline" xml:space="preserve">
+    <value>WinRM reachable ({0}).</value>
+  </data>
+  <data name="AvailabilityWinRmClosed" xml:space="preserve">
+    <value>Computer is on, but WinRM port {0} is closed. Check WinRM and the computer's firewall, or the port set in WinPloy.</value>
+  </data>
+  <data name="AvailabilityOffline" xml:space="preserve">
+    <value>Computer unreachable: neither WinRM nor ping. Powered off, off the network, or unknown name.</value>
+  </data>
+  <data name="AdminHostNameInvalid" xml:space="preserve">
+    <value>Unusable computer name: "{0}".</value>
+  </data>
+  <data name="AdminCredentialPrompt" xml:space="preserve">
+    <value>Password for {0} to open the WinRM session to {1}</value>
+  </data>
 </root>

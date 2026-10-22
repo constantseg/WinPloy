@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:conv="clr-namespace:WinPloy.Converters">
+                    xmlns:conv="clr-namespace:WinPloy.Converters"
+                    xmlns:p="clr-namespace:WinPloy.Properties">
 
     <!-- ============================================================
          Polices et couleurs
@@ -716,6 +717,130 @@
     </DataTemplate>
 
     <!-- ============================================================
+         État d'un poste ciblé et actions d'administration
+         ============================================================ -->
+
+    <!-- Joignabilité d'un poste : vert = WinRM ouvert, donc déployable ; orange = poste allumé mais
+         WinRM fermé ; rouge = injoignable ; gris = pas encore testé. Le contenu est la valeur de
+         HostAvailability. Mêmes couleurs que StatusBadge, pour que les deux volets se lisent pareil. -->
+    <DataTemplate x:Key="AvailabilityDot">
+        <Ellipse x:Name="dot" Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource Brush.Neutral}" />
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding}" Value="Online">
+                <Setter TargetName="dot" Property="Fill" Value="{StaticResource Brush.Success}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="WinRmClosed">
+                <Setter TargetName="dot" Property="Fill" Value="{StaticResource Brush.Warning}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="Offline">
+                <Setter TargetName="dot" Property="Fill" Value="{StaticResource Brush.Danger}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="Probing">
+                <Setter TargetName="dot" Property="Opacity" Value="0.4" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- Entrée de menu. Le glyphe se met dans Tag, comme pour les boutons à icône. -->
+    <Style x:Key="MenuAction" TargetType="MenuItem">
+        <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="bd" Background="Transparent" CornerRadius="3" Margin="4,0" Padding="8,0" SnapsToDevicePixels="True">
+                        <DockPanel>
+                            <TextBlock x:Name="glyph" DockPanel.Dock="Left" Width="22"
+                                       Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                       FontFamily="{StaticResource Font.Icons}" FontSize="14" VerticalAlignment="Center"
+                                       Foreground="{StaticResource Brush.TextSecondary}" />
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Brush.Hover}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{StaticResource Brush.TextTertiary}" />
+                            <Setter TargetName="glyph" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Style nommé, et non implicite : les menus par défaut des zones de texte (couper, coller…)
+         gardent ainsi l'apparence que Windows leur donne. -->
+    <Style x:Key="MenuSurface" TargetType="ContextMenu">
+        <Setter Property="Background" Value="{StaticResource Brush.Surface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="0,4" />
+        <Setter Property="MinWidth" Value="210" />
+        <Setter Property="HasDropShadow" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"
+                            CornerRadius="6" SnapsToDevicePixels="True">
+                        <ItemsPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Actions d'administration sur le poste pointé.
+         Le menu vit hors de l'arbre visuel : ni la commande ni le poste ne lui arrivent par
+         héritage du DataContext. Le conteneur de la ligne porte donc le ViewModel dans son Tag, et
+         le menu lit les deux depuis son PlacementTarget — le poste cliqué, pas le poste sélectionné.
+         Une seule instance sert les deux listes : PlacementTarget est réévalué à chaque ouverture. -->
+    <ContextMenu x:Key="HostActionsMenu" Style="{StaticResource MenuSurface}">
+        <ContextMenu.Resources>
+            <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+                <Setter Property="Margin" Value="12,4" />
+                <Setter Property="Background" Value="{StaticResource Brush.Border}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Separator">
+                            <Rectangle Height="1" Fill="{TemplateBinding Background}" SnapsToDevicePixels="True" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ContextMenu.Resources>
+        <MenuItem Style="{StaticResource MenuAction}" Tag="&#xE7F4;" Header="{x:Static p:Strings.Main_ActionRdp}"
+                  ToolTip="{x:Static p:Strings.Main_ActionRdpTooltip}"
+                  Command="{Binding PlacementTarget.Tag.OpenRdpCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Style="{StaticResource MenuAction}" Tag="&#xE8B7;" Header="{x:Static p:Strings.Main_ActionFiles}"
+                  ToolTip="{x:Static p:Strings.Main_ActionFilesTooltip}"
+                  Command="{Binding PlacementTarget.Tag.OpenAdminShareCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Style="{StaticResource MenuAction}" Tag="&#xE897;" Header="{x:Static p:Strings.Main_ActionAssistance}"
+                  ToolTip="{x:Static p:Strings.Main_ActionAssistanceTooltip}"
+                  Command="{Binding PlacementTarget.Tag.OpenAssistanceCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Style="{StaticResource MenuAction}" Tag="&#xE756;" Header="{x:Static p:Strings.Main_ActionPowerShell}"
+                  ToolTip="{x:Static p:Strings.Main_ActionPowerShellTooltip}"
+                  Command="{Binding PlacementTarget.Tag.OpenRemotePowerShellCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <Separator />
+        <MenuItem Style="{StaticResource MenuAction}" Tag="&#xE72C;" Header="{x:Static p:Strings.Main_ActionRefresh}"
+                  ToolTip="{x:Static p:Strings.Main_ActionRefreshTooltip}"
+                  Command="{Binding PlacementTarget.Tag.RefreshAvailabilityCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+    </ContextMenu>
+
+    <!-- Conteneur d'un poste ciblé : porte le ViewModel pour le menu contextuel. -->
+    <Style x:Key="TargetItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+        <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" />
+        <Setter Property="ContextMenu" Value="{StaticResource HostActionsMenu}" />
+    </Style>
+
+    <!-- ============================================================
          Onglets soulignés
          ============================================================ -->
     <Style TargetType="TabControl">
@@ -984,6 +1109,9 @@
 
     <!-- Ligne d'un poste : teinte rouge en cas d'échec, la sélection reste prioritaire -->
     <Style x:Key="HostRow" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+        <!-- Mêmes actions d'administration que dans la liste des postes ciblés. -->
+        <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" />
+        <Setter Property="ContextMenu" Value="{StaticResource HostActionsMenu}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding Etat}" Value="ECHEC">
                 <Setter Property="Background" Value="#FDF1F0" />

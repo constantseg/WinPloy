@@ -373,4 +373,25 @@
   <data name="PackageTypeCustom" xml:space="preserve">
     <value>Personnalisé</value>
   </data>
+  <data name="AvailabilityNotProbed" xml:space="preserve">
+    <value>État non encore testé.</value>
+  </data>
+  <data name="AvailabilityProbing" xml:space="preserve">
+    <value>Test en cours…</value>
+  </data>
+  <data name="AvailabilityOnline" xml:space="preserve">
+    <value>WinRM joignable ({0}).</value>
+  </data>
+  <data name="AvailabilityWinRmClosed" xml:space="preserve">
+    <value>Poste allumé, mais port WinRM {0} fermé. Vérifier WinRM et le pare-feu du poste, ou le port réglé dans WinPloy.</value>
+  </data>
+  <data name="AvailabilityOffline" xml:space="preserve">
+    <value>Poste injoignable : ni WinRM, ni ping. Poste éteint, hors réseau ou nom inconnu.</value>
+  </data>
+  <data name="AdminHostNameInvalid" xml:space="preserve">
+    <value>Nom de poste inutilisable : « {0} ».</value>
+  </data>
+  <data name="AdminCredentialPrompt" xml:space="preserve">
+    <value>Mot de passe de {0} pour la session WinRM vers {1}</value>
+  </data>
 </root>

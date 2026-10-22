@@ -14,6 +14,29 @@ public static class HostStates
     public static bool IsFailure(string state) => state is Failed or Stopped;
 }
 
+/// <summary>
+/// Joignabilité d'un poste ciblé, affichée en pastille à côté de son nom.
+/// Le port WinRM est le critère : c'est la seule joignabilité qui permette de déployer. Le ping ne
+/// sert qu'à distinguer un poste éteint d'un poste allumé dont WinRM est fermé.
+/// </summary>
+public enum HostAvailability
+{
+    /// <summary>Jamais testé.</summary>
+    Unknown,
+
+    /// <summary>Test en cours.</summary>
+    Probing,
+
+    /// <summary>Ni WinRM ni ping : poste éteint, débranché ou nom inconnu.</summary>
+    Offline,
+
+    /// <summary>Le poste répond au ping, mais son port WinRM est fermé.</summary>
+    WinRmClosed,
+
+    /// <summary>Port WinRM ouvert : le poste est déployable.</summary>
+    Online,
+}
+
 /// <summary>Statut d'un paquet sur un poste (onglet « Détail par paquet »).</summary>
 public static class ResultStatus
 {

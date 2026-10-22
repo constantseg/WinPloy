@@ -194,6 +194,8 @@
 
                             <DockPanel Grid.Row="0" Margin="0,0,0,4">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Style="{StaticResource Btn.Icon}" Tag="&#xE72C;" ToolTip="{x:Static p:Strings.Main_ActionRefreshTooltip}"
+                                            Command="{Binding RefreshAvailabilityCommand}" />
                                     <Button Style="{StaticResource Btn.Icon}" Tag="&#xE738;" ToolTip="{x:Static p:Strings.Main_RemoveTargetsTooltip}"
                                             Command="{Binding RemoveTargetsCommand}" CommandParameter="{Binding SelectedItems, ElementName=LstTargets}" />
                                     <Button Style="{StaticResource Btn.Icon}" Tag="&#xE74D;" ToolTip="{x:Static p:Strings.Main_ClearTargetsTooltip}" Command="{Binding ClearTargetsCommand}" />
@@ -206,7 +208,18 @@
                                 </StackPanel>
                             </DockPanel>
                             <ListBox x:Name="LstTargets" Grid.Row="1" ItemsSource="{Binding Targets}" SelectionMode="Extended"
-                                     Tag="{x:Static p:Strings.Main_TargetsEmpty}" />
+                                     Tag="{x:Static p:Strings.Main_TargetsEmpty}" ItemContainerStyle="{StaticResource TargetItem}"
+                                     ToolTip="{x:Static p:Strings.Main_TargetsContextTooltip}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel ToolTip="{Binding AvailabilityDetail}">
+                                            <ContentPresenter DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                              Content="{Binding Availability}" ContentTemplate="{StaticResource AvailabilityDot}" />
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
 
                             <DockPanel Grid.Row="3" Margin="0,0,0,4">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">

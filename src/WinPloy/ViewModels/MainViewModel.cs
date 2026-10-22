@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Threading;
@@ -20,6 +21,9 @@ namespace WinPloy.ViewModels;
 
 public sealed partial class MainViewModel : ObservableObject, IDeploymentObserver
 {
+    /// <summary>Période de rafraîchissement des pastilles d'état des postes ciblés.</summary>
+    private static readonly TimeSpan MonitorInterval = TimeSpan.FromSeconds(60);
+
     private readonly LogService _log;
     private readonly IDialogService _dialogs;
     private readonly SettingsService _settingsService;
@@ -29,11 +33,14 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
     private readonly ActiveDirectoryService _activeDirectory = new();
     private readonly DeploymentEngine _engine = new(new TargetRunner());
     private readonly DispatcherTimer _timer;
+    private readonly DispatcherTimer _monitorTimer;
+    private readonly CancellationTokenSource _monitorStop = new();
 
     private AppSettings _settings;
     private PSCredential? _credential;
     private RunState? _run;
     private LastRun? _lastRun;
+    private bool _probing;
 
     // Affiché après « Compte » dans la barre de commandes.
     [ObservableProperty]
@@ -137,14 +144,43 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _timer.Tick += OnTimerTick;
+
+        // Les passes périodiques ne s'empilent pas ; une passe demandée (ajout d'un poste, bouton,
+        // fin d'opération) a toujours lieu, pour ne pas laisser une pastille grise une minute.
+        _monitorTimer = new DispatcherTimer { Interval = MonitorInterval };
+        _monitorTimer.Tick += (_, _) =>
+        {
+            if (!_probing)
+            {
+                _ = ProbeAvailabilityAsync(Targets.ToList());
+            }
+        };
     }
 
     /// <summary>Ligne ajoutée au journal, éventuellement depuis un autre thread.</summary>
     public event Action<string>? LogLineAdded;
 
-    public static string Version { get; } = typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "2.0.0";
+    /// <summary>
+    /// Version affichée dans le titre, le journal et la fenêtre « À propos ». Elle vient de la
+    /// version informationnelle, la seule à porter le suffixe d'une pré-version (« 2.0.2-beta ») :
+    /// AssemblyVersion ne garde que les nombres.
+    /// </summary>
+    public static string Version { get; } = ReadVersion();
 
     public string WindowTitle => $"WinPloy {Version}";
+
+    private static string ReadVersion()
+    {
+        var assembly = typeof(MainViewModel).Assembly;
+        // Le SDK ajoute « +<commit> » à la version informationnelle quand la compilation vient d'un
+        // dépôt git : seule la partie avant le « + » se montre à l'utilisateur.
+        var informational = assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            ?.Split('+')[0];
+        return string.IsNullOrEmpty(informational)
+            ? assembly.GetName().Version?.ToString(3) ?? "2.0.0"
+            : informational;
+    }
 
     public bool IsInstall
     {
@@ -154,7 +190,7 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
 
     public bool CanDeploy => !IsRunning;
 
-    public ObservableCollection<string> Targets { get; } = [];
+    public ObservableCollection<TargetHost> Targets { get; } = [];
 
     public int TargetCount => Targets.Count;
 
@@ -183,6 +219,7 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
         _log.Write(string.Format(Strings.VM_Started, Version));
         UpdateSummary();
         _timer.Start();
+        _monitorTimer.Start();
         _ = RefreshCatalogueAsync();
     }
 
@@ -195,6 +232,8 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
     public void Shutdown()
     {
         _timer.Stop();
+        _monitorTimer.Stop();
+        _monitorStop.Cancel();
         _run?.Stop.Cancel();
     }
 
@@ -221,6 +260,8 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
         _settings = updated;
         _log.Write(string.Format(Strings.VM_SettingsSaved, updated.CataloguePath));
         await RefreshCatalogueAsync();
+        // Le port WinRM a pu changer : les pastilles ne veulent plus rien dire telles quelles.
+        await ProbeAvailabilityAsync(Targets.ToList());
     }
 
     [RelayCommand]
@@ -263,12 +304,22 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
 
     public void AddComputers(IEnumerable<string> names)
     {
+        var added = new List<TargetHost>();
         foreach (var name in names)
         {
-            if (!Targets.Any(t => TextMatch.SameHost(t, name)))
+            if (!Targets.Any(t => TextMatch.SameHost(t.Name, name)))
             {
-                Targets.Add(name);
+                var host = new TargetHost(name);
+                Targets.Add(host);
+                added.Add(host);
             }
+        }
+
+        // Un poste ajouté est sondé tout de suite : l'état répond avant qu'on ait fini de composer
+        // la liste, sans attendre le tic de la surveillance.
+        if (added.Count > 0)
+        {
+            _ = ProbeAvailabilityAsync(added);
         }
     }
 
@@ -285,7 +336,7 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
     [RelayCommand]
     private void RemoveTargets(IList? items)
     {
-        foreach (var computer in Items<string>(items))
+        foreach (var computer in Items<TargetHost>(items))
         {
             Targets.Remove(computer);
         }
@@ -456,7 +507,7 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
             return;
         }
 
-        var targets = Targets.ToList();
+        var targets = Targets.Select(t => t.Name).ToList();
         var packages = Basket.ToList();
         if (targets.Count == 0)
         {
@@ -616,6 +667,8 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
         _history.Append(Results.ToList());
         _log.Write(run.StopRequested ? Strings.VM_StoppedLog : Strings.VM_DoneLog);
         UpdateSummary();
+        // Un poste a pu redémarrer pendant l'opération : la surveillance reprend sur un état frais.
+        _ = ProbeAvailabilityAsync(Targets.ToList());
     }
 
     public void OnTargetStarted(string computer)
@@ -801,6 +854,137 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
             _log.Write(string.Format(Strings.VM_ExportFailed, ex.Message), LogService.Error);
         }
     }
+
+    // ============================================================
+    // État des postes ciblés (pastille)
+    // ============================================================
+
+    [RelayCommand]
+    private Task RefreshAvailabilityAsync() => ProbeAvailabilityAsync(Targets.ToList());
+
+    /// <summary>
+    /// Teste la joignabilité des postes en arrière-plan.
+    ///
+    /// Rien d'attendu ici n'est fait sur le thread de l'interface : la sonde tourne sur le pool, et
+    /// les résultats reviennent par <c>Progress&lt;T&gt;</c>, donc sur le thread de l'interface mais
+    /// un poste à la fois, déjà résolus. Un poste qui met deux secondes à ne pas répondre ne bloque
+    /// donc ni la fenêtre, ni les autres postes.
+    /// </summary>
+    private async Task ProbeAvailabilityAsync(IReadOnlyList<TargetHost> hosts)
+    {
+        // Pendant une opération, le volet « Suivi par poste » dit l'état réel de chaque poste :
+        // une seconde source d'information sur les mêmes postes n'ajouterait que du bruit.
+        if (hosts.Count == 0 || IsRunning || _monitorStop.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _probing = true;
+        try
+        {
+            var byName = new Dictionary<string, TargetHost>(StringComparer.OrdinalIgnoreCase);
+            foreach (var host in hosts)
+            {
+                byName[host.Name] = host;
+                host.Availability = HostAvailability.Probing;
+                host.AvailabilityDetail = HostProbe.ProbingDetail;
+            }
+
+            var progress = new Progress<HostProbeUpdate>(update =>
+            {
+                if (byName.TryGetValue(update.Host, out var host))
+                {
+                    host.Availability = update.Result.Availability;
+                    host.AvailabilityDetail = update.Result.Detail;
+                }
+            });
+
+            await HostMonitor.RefreshAsync(
+                byName.Keys.ToList(),
+                WinRmOptions.From(_settings),
+                HostProbe.DefaultTimeout,
+                progress,
+                _monitorStop.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Fermeture de WinPloy : les pastilles restent dans l'état où elles étaient.
+        }
+        catch (Exception ex)
+        {
+            _log.Write(string.Format(Strings.VM_ProbeFailed, ex.Message), LogService.Warning);
+        }
+        finally
+        {
+            _probing = false;
+        }
+    }
+
+    // ============================================================
+    // Actions d'administration rapide (clic droit sur un poste)
+    // ============================================================
+
+    [RelayCommand]
+    private void OpenRdp(object? host) => RunAdminAction(RemoteAdminAction.Rdp, host);
+
+    [RelayCommand]
+    private void OpenAdminShare(object? host) => RunAdminAction(RemoteAdminAction.AdminShare, host);
+
+    [RelayCommand]
+    private void OpenAssistance(object? host) => RunAdminAction(RemoteAdminAction.Assistance, host);
+
+    [RelayCommand]
+    private void OpenRemotePowerShell(object? host) => RunAdminAction(RemoteAdminAction.PowerShell, host);
+
+    private void RunAdminAction(RemoteAdminAction action, object? item)
+    {
+        var computer = NameOf(item);
+        var label = LabelOf(action);
+        if (computer is null)
+        {
+            return;
+        }
+
+        try
+        {
+            RemoteAdminService.Launch(
+                RemoteAdminService.Build(action, computer, WinRmOptions.From(_settings), _credential?.UserName));
+            _log.Write(string.Format(Strings.VM_AdminActionStarted, computer, label));
+        }
+        catch (Exception ex)
+        {
+            _log.Write(string.Format(Strings.VM_AdminActionFailed, computer, label, ex.Message), LogService.Error);
+            _dialogs.ShowMessage(
+                string.Format(Strings.VM_AdminActionFailedDialog, label, computer, ex.Message),
+                label,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>
+    /// Le libellé d'une action appartient à l'interface : c'est le même texte dans le menu
+    /// contextuel et dans le journal.
+    /// </summary>
+    private static string LabelOf(RemoteAdminAction action) => action switch
+    {
+        RemoteAdminAction.Rdp => Strings.Main_ActionRdp,
+        RemoteAdminAction.AdminShare => Strings.Main_ActionFiles,
+        RemoteAdminAction.Assistance => Strings.Main_ActionAssistance,
+        RemoteAdminAction.PowerShell => Strings.Main_ActionPowerShell,
+        _ => action.ToString(),
+    };
+
+    /// <summary>
+    /// Le menu contextuel sert la liste des postes ciblés et la grille de suivi : le paramètre est
+    /// donc tantôt un <see cref="TargetHost"/>, tantôt un <see cref="HostRow"/>.
+    /// </summary>
+    private static string? NameOf(object? item) => item switch
+    {
+        TargetHost target => target.Name,
+        HostRow row => row.Poste,
+        string name => name,
+        _ => null,
+    };
 
     // ============================================================
     // Outils
