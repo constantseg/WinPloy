@@ -721,6 +721,9 @@
   <data name="Main_ActionRefreshTooltip" xml:space="preserve">
     <value>Refaire le test de joignabilité des postes ciblés</value>
   </data>
+  <data name="Main_ActionCopyHint" xml:space="preserve">
+    <value>Clic droit : copier la commande pour Win+R</value>
+  </data>
   <data name="Main_TargetsContextTooltip" xml:space="preserve">
     <value>Clic droit sur un poste : bureau à distance, fichiers, assistance, PowerShell</value>
   </data>
@@ -735,5 +738,20 @@
   </data>
   <data name="VM_AdminActionFailedDialog" xml:space="preserve">
     <value>{0} impossible sur {1} :&#xA;&#xA;{2}</value>
+  </data>
+  <data name="VM_AdminProgramMissing" xml:space="preserve">
+    <value>{0} est absent de cette machine.</value>
+  </data>
+  <data name="VM_AdminAssistanceFeatureHint" xml:space="preserve">
+    <value>Sur Windows Server, installer la fonctionnalité Assistance à distance (Install-WindowsFeature Remote-Assistance).</value>
+  </data>
+  <data name="VM_AdminCommandCopiedAdvice" xml:space="preserve">
+    <value>La commande a été copiée : collez-la dans Win+R sur votre poste.&#xA;&#xA;{0}</value>
+  </data>
+  <data name="VM_AdminCommandToTypeAdvice" xml:space="preserve">
+    <value>Commande à taper dans Win+R sur votre poste :&#xA;&#xA;{0}</value>
+  </data>
+  <data name="VM_AdminCommandCopied" xml:space="preserve">
+    <value>{0} : {1}, commande copiée pour Win+R — {2}</value>
   </data>
 </root>

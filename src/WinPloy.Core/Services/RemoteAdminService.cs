@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Text;
 using System.Text.RegularExpressions;
 using WinPloy.Core.Deployment;
 using WinPloy.Core.Properties;
@@ -23,7 +24,24 @@ public enum RemoteAdminAction
 }
 
 /// <summary>Programme à lancer et ses arguments, un par élément : jamais une ligne de commande.</summary>
-public sealed record RemoteAdminCommand(string FileName, IReadOnlyList<string> Arguments);
+public sealed record RemoteAdminCommand(string FileName, IReadOnlyList<string> Arguments)
+{
+    /// <summary>
+    /// La même commande sous forme de ligne, pour être relue ou tapée à la main. Le lancement, lui,
+    /// passe toujours par <see cref="Arguments"/> : cette ligne n'est jamais interprétée par WinPloy.
+    /// </summary>
+    public string ToCommandLine()
+        => string.Join(" ", Arguments.Prepend(FileName).Select(RemoteAdminService.QuoteArgument));
+
+    /// <summary>
+    /// Texte à coller dans Win+R sur un autre poste. L'Explorateur ouvre lui-même un chemin : pour
+    /// lui, le chemin seul suffit, tel qu'on le tape d'habitude (<c>\\poste\c$</c>).
+    /// </summary>
+    public string ToRunDialogText()
+        => FileName.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) && Arguments.Count == 1
+            ? RemoteAdminService.QuoteArgument(Arguments[0])
+            : ToCommandLine();
+}
 
 /// <summary>
 /// Lance les outils d'administration de Windows sur un poste. Rien n'est réinventé ici : chaque
@@ -67,13 +85,63 @@ public static class RemoteAdminService
     }
 
     /// <summary>
+    /// Actions qui se rejouent telles quelles depuis Win+R sur un autre poste. La session PowerShell
+    /// en est exclue : elle dépend des réglages WinRM et du compte de cette instance de WinPloy.
+    /// </summary>
+    public static bool SupportsRunDialog(RemoteAdminAction action)
+        => action is RemoteAdminAction.Rdp or RemoteAdminAction.AdminShare or RemoteAdminAction.Assistance;
+
+    /// <summary>
+    /// Chemin complet du programme, ou null s'il n'existe pas sur cette machine. C'est le cas de
+    /// msra.exe sur Windows Server tant que la fonctionnalité « Assistance à distance » n'est pas
+    /// installée : mieux vaut le savoir avant de lancer que traduire l'exception après coup.
+    /// </summary>
+    public static string? FindProgram(string fileName) => FindProgram(fileName, ProgramDirectories());
+
+    internal static string? FindProgram(string fileName, IEnumerable<string> directories)
+    {
+        if (Path.IsPathRooted(fileName))
+        {
+            return File.Exists(fileName) ? fileName : null;
+        }
+
+        return directories
+            .Select(directory => directory.Trim().Trim('"'))
+            .Where(directory => directory.Length > 0)
+            .Select(directory => Path.Combine(directory, fileName))
+            .FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>
+    /// Dossiers où Windows cherche un programme : système, Windows, puis le PATH. Un processus
+    /// 32 bits sur un Windows 64 bits voit System32 redirigé vers SysWOW64, où certains outils
+    /// manquent : il passe alors par Sysnative, qui désigne le vrai System32.
+    /// </summary>
+    private static IEnumerable<string> ProgramDirectories()
+    {
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        yield return Environment.Is64BitOperatingSystem && !Environment.Is64BitProcess
+            ? Path.Combine(windows, "Sysnative")
+            : Environment.SystemDirectory;
+        yield return windows;
+
+        foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
+        {
+            yield return directory;
+        }
+    }
+
+    /// <summary>
     /// Lance la commande. <c>ArgumentList</c> fait citer chaque argument par .NET et aucun
     /// interpréteur de commandes n'intervient ; un échec remonte en exception plutôt que dans une
     /// boîte de dialogue du système, pour partir dans le journal de WinPloy.
+    ///
+    /// Le programme est lancé par son chemin complet quand il est trouvé : un fichier du même nom
+    /// posé dans le dossier de WinPloy ne peut pas passer avant l'outil de Windows.
     /// </summary>
     public static void Launch(RemoteAdminCommand command)
     {
-        var info = new ProcessStartInfo(command.FileName) { UseShellExecute = false };
+        var info = new ProcessStartInfo(FindProgram(command.FileName) ?? command.FileName) { UseShellExecute = false };
         foreach (var argument in command.Arguments)
         {
             info.ArgumentList.Add(argument);
@@ -105,6 +173,37 @@ public static class RemoteAdminService
             parts.Add($"-Credential (Get-Credential -UserName {Literal(userName)} -Message {Literal(message)})");
         }
         return string.Join(" ", parts);
+    }
+
+    /// <summary>
+    /// Argument cité selon les règles de la ligne de commande Windows (<c>CommandLineToArgvW</c>),
+    /// celles qu'applique aussi <c>ArgumentList</c> : guillemets seulement s'il le faut, et barres
+    /// obliques inverses doublées devant un guillemet.
+    /// </summary>
+    internal static string QuoteArgument(string argument)
+    {
+        if (argument.Length > 0 && argument.IndexOfAny([' ', '\t', '"']) < 0)
+        {
+            return argument;
+        }
+
+        var quoted = new StringBuilder("\"");
+        var backslashes = 0;
+        foreach (var c in argument)
+        {
+            if (c == '\\')
+            {
+                backslashes++;
+                continue;
+            }
+
+            // Devant un guillemet, les barres qui précèdent sont doublées et le guillemet échappé.
+            quoted.Append('\\', c == '"' ? backslashes * 2 + 1 : backslashes).Append(c);
+            backslashes = 0;
+        }
+
+        // Devant le guillemet fermant aussi, sinon la dernière barre l'échapperait.
+        return quoted.Append('\\', backslashes * 2).Append('"').ToString();
     }
 
     /// <summary>Littéral PowerShell entre apostrophes, comme <c>ConvertTo-Literal</c> dans RemoteAction.ps1.</summary>

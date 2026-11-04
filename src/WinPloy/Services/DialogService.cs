@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using Microsoft.Win32;
 using WinPloy.Core.Models;
@@ -90,15 +91,32 @@ public sealed class DialogService : IDialogService
 
 public static class ClipboardHelper
 {
-    public static void Copy(string text, LogService log)
+    private const int Attempts = 3;
+
+    /// <summary>
+    /// Copie le texte ; false si le presse-papiers est resté inaccessible, l'échec étant alors écrit
+    /// dans le journal. Un autre programme peut le tenir ouvert un court instant (historique du
+    /// presse-papiers, bureau à distance…) : WPF lève alors une COMException, d'où quelques essais
+    /// rapprochés avant d'abandonner.
+    /// </summary>
+    public static bool Copy(string text, LogService log)
     {
-        try
+        for (var attempt = 1; ; attempt++)
         {
-            Clipboard.SetText(text);
-        }
-        catch (Exception ex)
-        {
-            log.Write(string.Format(Strings.Clipboard_CopyFailed, ex.Message), LogService.Warning);
+            try
+            {
+                Clipboard.SetText(text);
+                return true;
+            }
+            catch (ExternalException) when (attempt < Attempts)
+            {
+                Thread.Sleep(50);
+            }
+            catch (Exception ex)
+            {
+                log.Write(string.Format(Strings.Clipboard_CopyFailed, ex.Message), LogService.Warning);
+                return false;
+            }
         }
     }
 }

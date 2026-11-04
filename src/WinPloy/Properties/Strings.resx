@@ -721,6 +721,9 @@
   <data name="Main_ActionRefreshTooltip" xml:space="preserve">
     <value>Test again whether the targeted computers are reachable</value>
   </data>
+  <data name="Main_ActionCopyHint" xml:space="preserve">
+    <value>Right-click: copy the command for Win+R</value>
+  </data>
   <data name="Main_TargetsContextTooltip" xml:space="preserve">
     <value>Right-click a computer: remote desktop, files, assistance, PowerShell</value>
   </data>
@@ -735,5 +738,20 @@
   </data>
   <data name="VM_AdminActionFailedDialog" xml:space="preserve">
     <value>{0} failed on {1}:&#xA;&#xA;{2}</value>
+  </data>
+  <data name="VM_AdminProgramMissing" xml:space="preserve">
+    <value>{0} is not present on this machine.</value>
+  </data>
+  <data name="VM_AdminAssistanceFeatureHint" xml:space="preserve">
+    <value>On Windows Server, install the Remote Assistance feature (Install-WindowsFeature Remote-Assistance).</value>
+  </data>
+  <data name="VM_AdminCommandCopiedAdvice" xml:space="preserve">
+    <value>The command has been copied: paste it into Win+R on your own computer.&#xA;&#xA;{0}</value>
+  </data>
+  <data name="VM_AdminCommandToTypeAdvice" xml:space="preserve">
+    <value>Command to type into Win+R on your own computer:&#xA;&#xA;{0}</value>
+  </data>
+  <data name="VM_AdminCommandCopied" xml:space="preserve">
+    <value>{0}: {1}, command copied for Win+R — {2}</value>
   </data>
 </root>

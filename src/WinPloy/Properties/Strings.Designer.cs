@@ -551,6 +551,15 @@ namespace WinPloy.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Right-click: copy the command for Win+R.
+        /// </summary>
+        public static string Main_ActionCopyHint {
+            get {
+                return ResourceManager.GetString("Main_ActionCopyHint", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Files (C$).
         /// </summary>
         public static string Main_ActionFiles {
@@ -1528,6 +1537,51 @@ namespace WinPloy.Properties {
         public static string VM_AdminActionStarted {
             get {
                 return ResourceManager.GetString("VM_AdminActionStarted", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to On Windows Server, install the Remote Assistance feature (Install-WindowsFeature Remote-Assistance)..
+        /// </summary>
+        public static string VM_AdminAssistanceFeatureHint {
+            get {
+                return ResourceManager.GetString("VM_AdminAssistanceFeatureHint", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: {1}, command copied for Win+R — {2}.
+        /// </summary>
+        public static string VM_AdminCommandCopied {
+            get {
+                return ResourceManager.GetString("VM_AdminCommandCopied", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The command has been copied: paste it into Win+R on your own computer.  {0}.
+        /// </summary>
+        public static string VM_AdminCommandCopiedAdvice {
+            get {
+                return ResourceManager.GetString("VM_AdminCommandCopiedAdvice", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Command to type into Win+R on your own computer:  {0}.
+        /// </summary>
+        public static string VM_AdminCommandToTypeAdvice {
+            get {
+                return ResourceManager.GetString("VM_AdminCommandToTypeAdvice", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is not present on this machine..
+        /// </summary>
+        public static string VM_AdminProgramMissing {
+            get {
+                return ResourceManager.GetString("VM_AdminProgramMissing", resourceCulture);
             }
         }
 

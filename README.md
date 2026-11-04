@@ -65,6 +65,9 @@ mobiliser pour poser une application sur quelques postes est disproportionné, q
 - `TrustedHosts` du client WinRM n'est pas modifié — voir [Hôtes approuvés](#hôtes-approuvés).
 - Facultatif : accès HTTPS à `api.winstall.app` pour la recherche d'identifiants WinGet. Sans cet accès,
   l'identifiant se saisit à la main et la fenêtre propose le lien `https://winget.run/` à copier.
+- Pour l'assistance à distance du clic droit : `msra.exe`, absent de Windows Server tant que la
+  fonctionnalité n'est pas installée (`Install-WindowsFeature Remote-Assistance`). À défaut, la commande
+  se copie pour Win+R — voir [État des postes et actions rapides](#état-des-postes-et-actions-rapides).
 
 **Postes cibles**
 
@@ -173,6 +176,14 @@ et non celui du bouton « Compte » : ce sont les programmes de Windows qui auth
 La session PowerShell, elle, emprunte exactement le canal du déploiement ; si un compte est réglé dans
 WinPloy, il est pré-rempli et le mot de passe est demandé par la fenêtre native — il n'est jamais écrit
 sur une ligne de commande.
+
+Un **clic droit sur l'entrée du menu** elle-même — Bureau à distance, Fichiers (C$) ou Assistance à
+distance — ne lance rien : la commande est copiée dans le presse-papiers, prête à coller dans Win+R sur
+un autre poste, par exemple le sien quand WinPloy tourne sur un serveur (`mstsc.exe /v:<poste>`,
+`\\<poste>\c$`, `msra.exe /offerra <poste>`). La session PowerShell n'en fait pas partie : elle dépend
+des réglages et du compte de WinPloy. Si le programme manque sur la machine qui fait tourner WinPloy —
+`msra.exe` sur un Windows Server sans la fonctionnalité Assistance à distance —, le clic gauche le dit
+et copie la commande de la même façon.
 
 ### Paquets personnalisés
 
@@ -357,6 +368,15 @@ le code s'ajoute à `SatelliteResourceLanguages` dans `Directory.Build.props` et
 les mêmes marqueurs `{0}`.
 
 ## Historique
+
+### Non publié
+
+- **Clic droit sur une entrée du menu d'un poste** : copie la commande (Bureau à distance, `C$`,
+  assistance à distance) pour la coller dans Win+R sur un autre poste.
+- Assistance à distance depuis un Windows Server sans `msra.exe` : message clair, avec la fonctionnalité
+  à installer, au lieu de l'erreur brute de lancement ; la commande est copiée au passage.
+- Les outils de Windows sont lancés par leur chemin complet (System32, Windows, puis `PATH`), jamais
+  depuis le dossier de WinPloy.
 
 ### 2.0.2-beta
 

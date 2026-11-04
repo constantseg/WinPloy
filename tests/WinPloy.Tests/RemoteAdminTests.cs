@@ -145,3 +145,107 @@ public class RemoteAdminCommandTests
         }
     }
 }
+
+public class RemoteAdminRunDialogTests
+{
+    private static readonly WinRmOptions Http = WinRmOptions.Default;
+
+    [Theory]
+    [InlineData(RemoteAdminAction.Rdp, "mstsc.exe /v:PC1")]
+    [InlineData(RemoteAdminAction.AdminShare, @"\\PC1\c$")]
+    [InlineData(RemoteAdminAction.Assistance, "msra.exe /offerra PC1")]
+    public void ToRunDialogText_IsWhatOneTypesInWinR(RemoteAdminAction action, string expected)
+    {
+        Assert.Equal(expected, RemoteAdminService.Build(action, "PC1", Http, null).ToRunDialogText());
+    }
+
+    /// <summary>Seul l'Explorateur se contente du chemin : les autres gardent leur programme.</summary>
+    [Fact]
+    public void ToCommandLine_AdminShare_KeepsTheProgram()
+    {
+        var command = RemoteAdminService.Build(RemoteAdminAction.AdminShare, "PC1", Http, null);
+
+        Assert.Equal(@"explorer.exe \\PC1\c$", command.ToCommandLine());
+    }
+
+    [Theory]
+    [InlineData(RemoteAdminAction.Rdp, true)]
+    [InlineData(RemoteAdminAction.AdminShare, true)]
+    [InlineData(RemoteAdminAction.Assistance, true)]
+    [InlineData(RemoteAdminAction.PowerShell, false)]
+    public void SupportsRunDialog_ExcludesOnlyThePowerShellSession(RemoteAdminAction action, bool expected)
+    {
+        Assert.Equal(expected, RemoteAdminService.SupportsRunDialog(action));
+    }
+
+    [Theory]
+    [InlineData("PC1", "PC1")]
+    [InlineData("", "\"\"")]
+    [InlineData("a b", "\"a b\"")]
+    [InlineData("a\tb", "\"a\tb\"")]
+    [InlineData("dit \"oui\"", "\"dit \\\"oui\\\"\"")]
+    [InlineData(@"C:\Program Files\", @"""C:\Program Files\\""")]
+    [InlineData(@"\\PC1\c$", @"\\PC1\c$")]
+    [InlineData(@"a\""b", @"""a\\\""b""")]
+    [InlineData(@"C:\dossier\\", @"C:\dossier\\")]
+    public void QuoteArgument_FollowsTheWindowsCommandLineRules(string argument, string expected)
+    {
+        Assert.Equal(expected, RemoteAdminService.QuoteArgument(argument));
+    }
+
+    [Fact]
+    public void FindProgram_ReturnsTheFirstDirectoryHoldingTheProgram()
+    {
+        using var first = new TempDirectory();
+        using var second = new TempDirectory();
+        using var third = new TempDirectory();
+        File.WriteAllText(second.File("msra.exe"), "");
+        File.WriteAllText(third.File("msra.exe"), "");
+
+        Assert.Equal(second.File("msra.exe"), RemoteAdminService.FindProgram("msra.exe", [first.Path, second.Path, third.Path]));
+    }
+
+    /// <summary>Le cas de msra.exe sur un Windows Server sans la fonctionnalité Assistance à distance.</summary>
+    [Fact]
+    public void FindProgram_AbsentEverywhere_ReturnsNull()
+    {
+        using var directory = new TempDirectory();
+
+        Assert.Null(RemoteAdminService.FindProgram("msra.exe", [directory.Path]));
+    }
+
+    /// <summary>Le PATH contient souvent des entrées vides ou entre guillemets.</summary>
+    [Fact]
+    public void FindProgram_IgnoresEmptyAndQuotedPathEntries()
+    {
+        using var directory = new TempDirectory();
+        File.WriteAllText(directory.File("mstsc.exe"), "");
+
+        Assert.Equal(
+            directory.File("mstsc.exe"),
+            RemoteAdminService.FindProgram("mstsc.exe", ["", "   ", "\"" + directory.Path + "\""]));
+    }
+
+    [Fact]
+    public void FindProgram_FullPath_IsOnlyChecked()
+    {
+        using var directory = new TempDirectory();
+        var program = directory.File("outil.exe");
+
+        Assert.Null(RemoteAdminService.FindProgram(program, [directory.Path]));
+        File.WriteAllText(program, "");
+        Assert.Equal(program, RemoteAdminService.FindProgram(program, []));
+    }
+
+    /// <summary>Un dossier homonyme n'est pas un programme.</summary>
+    [Fact]
+    public void FindProgram_SkipsADirectoryWithTheProgramName()
+    {
+        using var first = new TempDirectory();
+        using var second = new TempDirectory();
+        Directory.CreateDirectory(first.File("msra.exe"));
+        File.WriteAllText(second.File("msra.exe"), "");
+
+        Assert.Equal(second.File("msra.exe"), RemoteAdminService.FindProgram("msra.exe", [first.Path, second.Path]));
+    }
+}

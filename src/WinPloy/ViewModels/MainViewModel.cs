@@ -936,29 +936,116 @@ public sealed partial class MainViewModel : ObservableObject, IDeploymentObserve
     [RelayCommand]
     private void OpenRemotePowerShell(object? host) => RunAdminAction(RemoteAdminAction.PowerShell, host);
 
+    // Clic droit sur l'entrée du menu elle-même : la commande part dans le presse-papiers, pour être
+    // collée dans Win+R sur un autre poste que celui où tourne WinPloy. Pas de session PowerShell :
+    // voir RemoteAdminService.SupportsRunDialog.
+
+    [RelayCommand]
+    private void CopyRdp(object? host) => CopyAdminLine(RemoteAdminAction.Rdp, host);
+
+    [RelayCommand]
+    private void CopyAdminShare(object? host) => CopyAdminLine(RemoteAdminAction.AdminShare, host);
+
+    [RelayCommand]
+    private void CopyAssistance(object? host) => CopyAdminLine(RemoteAdminAction.Assistance, host);
+
     private void RunAdminAction(RemoteAdminAction action, object? item)
     {
         var computer = NameOf(item);
-        var label = LabelOf(action);
         if (computer is null)
         {
             return;
         }
 
+        RemoteAdminCommand? command = null;
         try
         {
-            RemoteAdminService.Launch(
-                RemoteAdminService.Build(action, computer, WinRmOptions.From(_settings), _credential?.UserName));
-            _log.Write(string.Format(Strings.VM_AdminActionStarted, computer, label));
+            command = RemoteAdminService.Build(action, computer, WinRmOptions.From(_settings), _credential?.UserName);
+
+            // msra.exe manque sur Windows Server tant que la fonctionnalité n'est pas installée :
+            // le dire en clair plutôt que relayer l'exception de Process.Start.
+            if (RemoteAdminService.FindProgram(command.FileName) is null)
+            {
+                var reason = string.Format(Strings.VM_AdminProgramMissing, command.FileName);
+                if (action == RemoteAdminAction.Assistance)
+                {
+                    reason += " " + Strings.VM_AdminAssistanceFeatureHint;
+                }
+                ReportAdminFailure(action, computer, reason, command);
+                return;
+            }
+
+            RemoteAdminService.Launch(command);
+            _log.Write(string.Format(Strings.VM_AdminActionStarted, computer, LabelOf(action)));
         }
         catch (Exception ex)
         {
-            _log.Write(string.Format(Strings.VM_AdminActionFailed, computer, label, ex.Message), LogService.Error);
-            _dialogs.ShowMessage(
-                string.Format(Strings.VM_AdminActionFailedDialog, label, computer, ex.Message),
-                label,
-                MessageBoxImage.Warning);
+            ReportAdminFailure(action, computer, ex.Message, command);
         }
+    }
+
+    /// <summary>
+    /// Échec d'une action, dans le journal puis dans une boîte de dialogue. Si la commande se rejoue
+    /// depuis Win+R, elle est copiée au passage : l'outil qui manque sur cette machine est sans doute
+    /// présent sur le poste de l'administrateur.
+    /// </summary>
+    private void ReportAdminFailure(RemoteAdminAction action, string computer, string reason, RemoteAdminCommand? command)
+    {
+        var label = LabelOf(action);
+        _log.Write(string.Format(Strings.VM_AdminActionFailed, computer, label, reason), LogService.Error);
+
+        var text = reason;
+        if (command is not null && RemoteAdminService.SupportsRunDialog(action))
+        {
+            text += "\n\n" + CopyForRunDialog(command, computer, label, out _);
+        }
+
+        _dialogs.ShowMessage(
+            string.Format(Strings.VM_AdminActionFailedDialog, label, computer, text),
+            label,
+            MessageBoxImage.Warning);
+    }
+
+    private void CopyAdminLine(RemoteAdminAction action, object? item)
+    {
+        var computer = NameOf(item);
+        if (computer is null || !RemoteAdminService.SupportsRunDialog(action))
+        {
+            return;
+        }
+
+        var label = LabelOf(action);
+        try
+        {
+            var command = RemoteAdminService.Build(action, computer, WinRmOptions.From(_settings), _credential?.UserName);
+            var advice = CopyForRunDialog(command, computer, label, out var copied);
+
+            // Copie réussie : la ligne du journal suffit. Sinon la commande est montrée, à taper.
+            if (!copied)
+            {
+                _dialogs.ShowMessage(advice, label);
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            // Nom de poste refusé par Build : rien n'a été copié.
+            _log.Write(string.Format(Strings.VM_AdminActionFailed, computer, label, ex.Message), LogService.Error);
+        }
+    }
+
+    /// <summary>
+    /// Copie la ligne Win+R de la commande et rend la phrase à montrer : « copiée, collez-la », ou
+    /// « à taper » si le presse-papiers est resté inaccessible — avec la ligne dans les deux cas.
+    /// </summary>
+    private string CopyForRunDialog(RemoteAdminCommand command, string computer, string label, out bool copied)
+    {
+        var line = command.ToRunDialogText();
+        copied = ClipboardHelper.Copy(line, _log);
+        if (copied)
+        {
+            _log.Write(string.Format(Strings.VM_AdminCommandCopied, computer, label, line));
+        }
+        return string.Format(copied ? Strings.VM_AdminCommandCopiedAdvice : Strings.VM_AdminCommandToTypeAdvice, line);
     }
 
     /// <summary>

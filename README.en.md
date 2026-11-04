@@ -66,6 +66,9 @@ bringing them in to put an application on a few computers is out of proportion, 
 - The WinRM client's `TrustedHosts` is not modified — see [Trusted hosts](#trusted-hosts).
 - Optional: HTTPS access to `api.winstall.app` for the WinGet ID lookup. Without it, the ID is typed by
   hand and the window offers the `https://winget.run/` link to copy.
+- For Remote Assistance from the right-click menu: `msra.exe`, missing from Windows Server until the
+  feature is installed (`Install-WindowsFeature Remote-Assistance`). Failing that, the command can be
+  copied for Win+R — see [Computer state and quick actions](#computer-state-and-quick-actions).
 
 **Target computers**
 
@@ -172,6 +175,14 @@ The first three use the account of the Windows session opened on the admin works
 the “Account” button: the Windows programs authenticate, not WinPloy. The PowerShell session, however,
 takes exactly the same channel as a deployment; if an account is set in WinPloy it is pre-filled and the
 password is asked for by the native window — it is never written on a command line.
+
+**Right-clicking the menu entry** itself — Remote Desktop, Files (C$) or Remote Assistance — launches
+nothing: the command is copied to the clipboard, ready to paste into Win+R on another computer, for
+instance your own when WinPloy runs on a server (`mstsc.exe /v:<computer>`, `\\<computer>\c$`,
+`msra.exe /offerra <computer>`). The PowerShell session is not included: it depends on WinPloy's
+settings and account. If the program is missing from the machine running WinPloy — `msra.exe` on a
+Windows Server without the Remote Assistance feature — a left click says so and copies the command the
+same way.
 
 ### Custom packages
 
@@ -352,6 +363,15 @@ to `SatelliteResourceLanguages` in `Directory.Build.props` and to `AppSettings.S
 The `LocalizationTests` tests check that every key is translated with the same `{0}` placeholders.
 
 ## History
+
+### Unreleased
+
+- **Right-clicking an entry of a computer's menu** copies the command (Remote Desktop, `C$`, Remote
+  Assistance), to paste into Win+R on another computer.
+- Remote Assistance from a Windows Server without `msra.exe`: a clear message naming the feature to
+  install, instead of the raw launch error; the command is copied along the way.
+- The Windows tools are launched by their full path (System32, Windows, then `PATH`), never from
+  WinPloy's folder.
 
 ### 2.0.2-beta
 
