@@ -286,9 +286,6 @@
   <data name="Remote_ShareFolderNotFound" xml:space="preserve">
     <value>Dossier introuvable sur le partage depuis le poste : {0}</value>
   </data>
-  <data name="Remote_UnexpectedCopy" xml:space="preserve">
-    <value>Copie depuis le partage inattendue : {0} dossier(s) reçu(s).</value>
-  </data>
   <data name="Remote_IntegrityMissing" xml:space="preserve">
     <value>Contrôle d'empreinte : fichier attendu absent après la copie : {0}</value>
   </data>

@@ -286,9 +286,6 @@
   <data name="Remote_ShareFolderNotFound" xml:space="preserve">
     <value>Folder not found on the share from the computer: {0}</value>
   </data>
-  <data name="Remote_UnexpectedCopy" xml:space="preserve">
-    <value>Unexpected copy from the share: {0} folder(s) received.</value>
-  </data>
   <data name="Remote_IntegrityMissing" xml:space="preserve">
     <value>Hash check: expected file missing after the copy: {0}</value>
   </data>

@@ -659,15 +659,6 @@ namespace WinPloy.Core.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Unexpected copy from the share: {0} folder(s) received..
-        /// </summary>
-        internal static string Remote_UnexpectedCopy {
-            get {
-                return ResourceManager.GetString("Remote_UnexpectedCopy", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to Uninstallation completed ({0}){1}.
         /// </summary>
         internal static string Remote_UninstallDone {

@@ -82,11 +82,6 @@ mobiliser pour poser une application sur quelques postes est disproportionné, q
 
 ## Installation
 
-> **La 2.0.2 est une bêta**, publiée en *pre-release*. L'état des postes et les actions du clic droit
-> n'ont pas encore été éprouvés sur un parc réel. Le moteur de déploiement est inchangé depuis la
-> 2.0.1, à l'exception de la sonde de port, désormais partagée avec la surveillance. Pour un usage
-> courant, prendre la dernière release stable.
-
 Télécharger l'archive `WinPloy-<version>-win-x64.zip` de la [dernière release](../../releases/latest),
 la décompresser où l'on veut, puis lancer `WinPloy.exe` : l'élévation en administrateur est demandée
 automatiquement. Le runtime .NET est inclus dans l'archive, il n'y a rien d'autre à installer.
@@ -369,16 +364,7 @@ les mêmes marqueurs `{0}`.
 
 ## Historique
 
-### Non publié
-
-- **Clic droit sur une entrée du menu d'un poste** : copie la commande (Bureau à distance, `C$`,
-  assistance à distance) pour la coller dans Win+R sur un autre poste.
-- Assistance à distance depuis un Windows Server sans `msra.exe` : message clair, avec la fonctionnalité
-  à installer, au lieu de l'erreur brute de lancement ; la commande est copiée au passage.
-- Les outils de Windows sont lancés par leur chemin complet (System32, Windows, puis `PATH`), jamais
-  depuis le dossier de WinPloy.
-
-### 2.0.2-beta
+### 2.0.2
 
 - **État des postes ciblés** : pastille de joignabilité, sondée sur le port WinRM des réglages avec
   repli ping, rafraîchie à l'ajout d'un poste puis toutes les minutes.
@@ -386,6 +372,15 @@ les mêmes marqueurs `{0}`.
   partage `C$`, assistance à distance, session PowerShell distante.
 - La sonde de port TCP devient asynchrone ; le traitement d'un poste l'utilise sans changement de
   comportement.
+- **Clic droit sur une entrée du menu d'un poste** : copie la commande (Bureau à distance, `C$`,
+  assistance à distance) pour la coller dans Win+R sur un autre poste.
+- Assistance à distance depuis un Windows Server sans `msra.exe` : message clair, avec la fonctionnalité
+  à installer, au lieu de l'erreur brute de lancement ; la commande est copiée au passage.
+- Les outils de Windows sont lancés par leur chemin complet (System32, Windows, puis `PATH`), jamais
+  depuis le dossier de WinPloy.
+- Mode SMB : le paquet est copié directement dans le dossier de staging, sans dossier intermédiaire, ce
+  qui évite l'erreur « Impossible de trouver une partie du chemin d'accès » sur les arborescences
+  profondes (limite de 260 caractères, ex. Arduino avec ESP8266/ESP32).
 
 ### 2.0.1
 

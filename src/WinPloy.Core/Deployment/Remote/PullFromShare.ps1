@@ -51,18 +51,11 @@ try {
         throw (Format-Text ShareFolderNotFound $source)
     }
 
-    # Copy-Item -Recurse recrée le dossier source dans la destination. Le contenu est donc
-    # déposé dans un dossier d'atterrissage puis remonté, sans supposer le nom du dossier.
-    $landing = Join-Path $stage '_winploy_pull'
-    [void][IO.Directory]::CreateDirectory($landing)
-    Copy-Item -LiteralPath $from -Destination $landing -Recurse -Force
-
-    $inner = @(Get-ChildItem -LiteralPath $landing -Force -Directory)
-    if ($inner.Count -ne 1) {
-        throw (Format-Text UnexpectedCopy $inner.Count)
-    }
-    Get-ChildItem -LiteralPath $inner[0].FullName -Force | Move-Item -Destination $stage -Force
-    Remove-Item -LiteralPath $landing -Recurse -Force
+    # Le contenu du dossier est copié directement dans $stage, sans dossier intermédiaire :
+    # chaque niveau de plus ajoute des caractères, et les arborescences profondes (cartes
+    # Arduino, SDK...) butent sur les 260 caractères de MAX_PATH pendant la copie.
+    # Get-ChildItem -Force pour ne pas perdre les éléments cachés de premier niveau.
+    Get-ChildItem -LiteralPath $from -Force | Copy-Item -Destination $stage -Recurse -Force
 } finally {
     Remove-PSDrive -Name $driveName -Force -ErrorAction SilentlyContinue
 }

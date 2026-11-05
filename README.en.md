@@ -83,11 +83,6 @@ bringing them in to put an application on a few computers is out of proportion, 
 
 ## Installation
 
-> **2.0.2 is a beta**, published as a *pre-release*. The computer state and the right-click actions
-> have not been exercised on a real fleet yet. The deployment engine is unchanged since 2.0.1, except
-> for the port probe, now shared with the monitoring. For everyday use, take the latest stable
-> release.
-
 Download the `WinPloy-<version>-win-x64.zip` archive from the [latest release](../../releases/latest),
 unzip it wherever you like, then launch `WinPloy.exe`: elevation to administrator is requested
 automatically. The .NET runtime is included in the archive, there is nothing else to install.
@@ -364,22 +359,22 @@ The `LocalizationTests` tests check that every key is translated with the same `
 
 ## History
 
-### Unreleased
-
-- **Right-clicking an entry of a computer's menu** copies the command (Remote Desktop, `C$`, Remote
-  Assistance), to paste into Win+R on another computer.
-- Remote Assistance from a Windows Server without `msra.exe`: a clear message naming the feature to
-  install, instead of the raw launch error; the command is copied along the way.
-- The Windows tools are launched by their full path (System32, Windows, then `PATH`), never from
-  WinPloy's folder.
-
-### 2.0.2-beta
+### 2.0.2
 
 - **State of the targeted computers**: availability dot, probed on the WinRM port from the settings
   with a ping fallback, refreshed when a computer is added and then every minute.
 - **Context menu on a computer**, in the targeted list as well as in the progress grid: Remote
   Desktop, `C$` share, Remote Assistance, remote PowerShell session.
 - The TCP port probe becomes asynchronous; processing a computer uses it with no change in behaviour.
+- **Right-clicking an entry of a computer's menu** copies the command (Remote Desktop, `C$`, Remote
+  Assistance), to paste into Win+R on another computer.
+- Remote Assistance from a Windows Server without `msra.exe`: a clear message naming the feature to
+  install, instead of the raw launch error; the command is copied along the way.
+- The Windows tools are launched by their full path (System32, Windows, then `PATH`), never from
+  WinPloy's folder.
+- SMB mode: the package is copied straight into the staging folder, with no intermediate folder, which
+  avoids "Could not find a part of the path" on deep folder trees (260-character limit, e.g. Arduino with
+  ESP8266/ESP32).
 
 ### 2.0.1
 
